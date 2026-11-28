@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320"><defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="40" x2="0" y2="440"><stop offset="0" stop-color="#42D6FF"/><stop offset="1" stop-color="#269FFF"/></linearGradient>
+<radialGradient id="bg" cx="0.5" cy="0.35" r="0.75"><stop offset="0" stop-color="#16294A"/><stop offset="1" stop-color="#080E1B"/></radialGradient></defs><rect width="1200" height="320" fill="#080E1B"/><g transform="translate(40 32) scale(0.5)"><g fill="none" stroke="url(#g)" stroke-linecap="round" stroke-linejoin="round">
+  <circle cx="256" cy="196" r="92" stroke-width="44"/>
+  <path d="M256 288 V430" stroke-width="44"/>
+  <path d="M256 360 H318 M256 414 H300" stroke-width="40"/>
+  <path d="M256 104 V58" stroke-width="18"/>
+</g>
+<circle cx="256" cy="50" r="18" fill="#42D6FF"/>
+<circle cx="256" cy="196" r="30" fill="#42D6FF"/></g>
+<text x="330" y="182" font-family="DejaVu Sans, Arial, sans-serif" font-weight="700" font-size="120" letter-spacing="10" fill="#FFFFFF">LIFE<tspan fill="#269FFF">KEY</tspan></text>
+<text x="334" y="246" font-family="DejaVu Sans, Arial, sans-serif" font-size="38" letter-spacing="3" fill="#91A1B8">Your Life. One Intelligent Key.</text></svg>
