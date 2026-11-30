@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Header, s as ui, Banner } from '../src/components/ui';
+import { RewardOffer } from '../src/components/RewardOffer';
 import { useStore } from '../src/store';
 import { useI18n } from '../src/i18n';
 import { supabase } from '../src/lib/supabase';
@@ -41,6 +42,7 @@ export default function Assistant() {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
+  const [limitHit, setLimitHit] = useState(false);
   const listRef = useRef<FlatList<Msg>>(null);
 
   const records = { documents: data.documents, payments: data.recurring_payments, reminders: data.reminders, expenses: data.expenses, trips: data.trips };
@@ -58,6 +60,7 @@ export default function Assistant() {
       if (cloudAI) {
         const used = await aiUsedToday();
         if (used >= limits.ai_per_day) {
+          setLimitHit(true);
           answer = { facts: [t('ai.limitReached', { n: limits.ai_per_day })], suggestions: isPremium ? [] : [t('ai.upgradeForMore')], sources: [] };
         } else {
           const { data: res, error } = await supabase!.functions.invoke('ai-assistant', { body: { mode: 'chat', question, language: lang, context: buildContext(records) } });
@@ -166,7 +169,7 @@ export default function Assistant() {
               renderAnswer(item)
             )
           }
-          ListFooterComponent={busy ? <ActivityIndicator color={colors.cyan} style={{ alignSelf: 'flex-start', margin: 10 }} /> : null}
+          ListFooterComponent={busy ? <ActivityIndicator color={colors.cyan} style={{ alignSelf: 'flex-start', margin: 10 }} /> : limitHit ? <RewardOffer types={['ai']} onEarned={() => setLimitHit(false)} /> : null}
         />
         <View style={{ flexDirection: 'row', alignItems: 'center', margin: space.lg, marginTop: 0, backgroundColor: colors.navy, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, paddingStart: 18, paddingEnd: 6, height: 54 }}>
           <TextInput value={input} onChangeText={setInput} placeholder={t('ai.placeholder')} placeholderTextColor={colors.faint} style={{ flex: 1, color: colors.white, fontSize: 15, textAlign: isRTL ? 'right' : 'left' }} onSubmitEditing={() => ask(input)} returnKeyType="send" accessibilityLabel={t('ai.placeholder')} />

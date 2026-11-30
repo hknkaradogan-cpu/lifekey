@@ -3,6 +3,7 @@ import { Alert, Image, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Screen, Header, Button, Card, Banner, IconBadge } from '../../src/components/ui';
+import { RewardOffer } from '../../src/components/RewardOffer';
 import { DocumentForm, DocDraft, emptyDraft, draftToRecord } from '../../src/components/DocumentForm';
 import { useStore } from '../../src/store';
 import { useI18n } from '../../src/i18n';
@@ -102,6 +103,7 @@ export default function NewDocument() {
         <Header title={t('doc.newTitle')} />
         <Banner tone="warning" text={t('premium.limitReached', { n: limits.documents })} />
         <Button title={t('premium.upgrade')} onPress={() => router.replace('/premium')} />
+        <RewardOffer types={['docs']} />
       </Screen>
     );
 

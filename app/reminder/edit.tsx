@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Screen, Header, Button, Field, DateField, Chips, ToggleRow, Banner } from '../../src/components/ui';
 import { useStore } from '../../src/store';
 import { useI18n } from '../../src/i18n';
+import { maybeShowInterstitial } from '../../src/lib/ads';
 import { useReminders } from '../../src/lib/useReminders';
 import type { ReminderKind } from '../../src/store/types';
 import { colors, radius, space, type } from '../../src/theme';
@@ -13,7 +14,7 @@ const LEADS = [60, 30, 14, 7, 3, 1];
 
 export default function ReminderEdit() {
   const params = useLocalSearchParams<{ id?: string; sourceId?: string; title?: string }>();
-  const { data, remove, prefs, canAdd, limits } = useStore();
+  const { data, remove, prefs, canAdd, limits, isPremium } = useStore();
   const { t } = useI18n();
   const { saveReminder } = useReminders();
   const existing = params.id ? data.reminders.find((r) => r.id === params.id) : undefined;
@@ -33,6 +34,7 @@ export default function ReminderEdit() {
         <Header title={t('reminder.new')} />
         <Banner tone="warning" text={t('premium.limitReached', { n: limits.reminders })} />
         <Button title={t('premium.upgrade')} onPress={() => router.replace('/premium')} />
+        <Text style={[type.small, { marginTop: space.md, textAlign: 'center' }]}>{t('rewards.onlyDocs')}</Text>
       </Screen>
     );
 
@@ -52,6 +54,7 @@ export default function ReminderEdit() {
         ...(params.sourceId && !existing ? { source_type: 'document' as const, source_id: params.sourceId } : {}),
       });
       if (!prefs.notifications_enabled) Alert.alert(t('reminder.notifOff'));
+      maybeShowInterstitial(isPremium);
       router.back();
     } catch (e: any) {
       Alert.alert(t('errors.saveFailed'), e?.message);

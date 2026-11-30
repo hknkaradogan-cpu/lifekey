@@ -5,6 +5,7 @@ import type { Session } from '@supabase/supabase-js';
 import { cloudEnabled, supabase, DOCUMENT_BUCKET } from '../lib/supabase';
 import { nowISO, uuid } from '../lib/id';
 import { cancelAll, cancelReminder } from '../lib/notifications';
+import { REWARD_RULES, RewardType } from '../lib/rewarded';
 import {
   COLLECTIONS,
   CollectionName,
@@ -20,6 +21,15 @@ const PREFS_KEY = 'lk:prefs';
 const MODE_KEY = 'lk:mode';
 const LOCAL_PROFILE_KEY = 'lk:local-profile';
 const AI_USAGE_KEY = 'lk:ai-usage';
+const REWARDS_KEY = 'lk:rewards';
+
+export interface Rewards {
+  aiToday: number;
+  docBonus: number;
+  adsToday: number;
+}
+const NO_REWARDS: Rewards = { aiToday: 0, docBonus: 0, adsToday: 0 };
+const todayKey = () => new Date().toISOString().slice(0, 10);
 const LOCAL_UID = 'local';
 
 export const DEFAULT_PREFS: Preferences = {
@@ -61,6 +71,10 @@ interface StoreCtx {
   error: string | null;
   isPremium: boolean;
   limits: typeof FREE_LIMITS;
+  rewards: Rewards;
+  refreshRewards: () => Promise<void>;
+  /** Records a reward after AdMob reported EARNED_REWARD. Returns true once credited. */
+  creditReward: (type: RewardType) => Promise<boolean>;
   setPrefs: (p: Partial<Preferences>) => Promise<void>;
   startLocal: (name: string) => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
@@ -89,6 +103,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [data, setData] = useState<Data>(emptyData);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Premium is ONLY taken from the server-side subscriptions table (written by
+  // verify-purchase / payment-webhook after verification). Never from the device.
   const [isPremium, setIsPremium] = useState(false);
   const dataRef = useRef(data);
   dataRef.current = data;
@@ -300,7 +316,54 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     [userId, mode, persistLocal, logActivity],
   );
 
-  const limits = isPremium ? PREMIUM_LIMITS : FREE_LIMITS;
+  // ---------- rewarded-ad credits ----------
+  const [rewards, setRewards] = useState<Rewards>(NO_REWARDS);
+  const refreshRewards = useCallback(async () => {
+    if (mode === 'cloud' && supabase && userId) {
+      const { data: r } = await supabase.rpc('my_rewards');
+      const row = Array.isArray(r) ? r[0] : r;
+      setRewards(row ? { aiToday: row.ai_today ?? 0, docBonus: row.doc_bonus ?? 0, adsToday: row.ads_today ?? 0 } : NO_REWARDS);
+    } else if (mode === 'local') {
+      const raw = await AsyncStorage.getItem(REWARDS_KEY);
+      const r = raw ? JSON.parse(raw) : null;
+      setRewards(r ? { docBonus: r.docBonus ?? 0, aiToday: r.day === todayKey() ? r.aiToday : 0, adsToday: r.day === todayKey() ? r.adsToday : 0 } : NO_REWARDS);
+    } else setRewards(NO_REWARDS);
+  }, [mode, userId]);
+  useEffect(() => {
+    refreshRewards().catch(() => {});
+  }, [refreshRewards]);
+
+  const creditReward = useCallback(
+    async (type: RewardType) => {
+      if (mode === 'cloud' && supabase) {
+        // The server credits the reward when Google's SSV callback arrives; wait for it.
+        const before = rewards.adsToday;
+        for (let i = 0; i < 10; i++) {
+          await new Promise((r) => setTimeout(r, 1500));
+          const { data: r } = await supabase.rpc('my_rewards');
+          const row = Array.isArray(r) ? r[0] : r;
+          if (row && row.ads_today > before) {
+            setRewards({ aiToday: row.ai_today, docBonus: row.doc_bonus, adsToday: row.ads_today });
+            return true;
+          }
+        }
+        return false;
+      }
+      if (rewards.adsToday >= REWARD_RULES.maxAdsPerDay) return false;
+      const next: Rewards = {
+        adsToday: rewards.adsToday + 1,
+        aiToday: rewards.aiToday + (type === 'ai' ? REWARD_RULES.ai : 0),
+        docBonus: Math.min(REWARD_RULES.maxDocBonus, rewards.docBonus + (type === 'docs' ? REWARD_RULES.docs : 0)),
+      };
+      await AsyncStorage.setItem(REWARDS_KEY, JSON.stringify({ ...next, day: todayKey() }));
+      setRewards(next);
+      return true;
+    },
+    [mode, rewards],
+  );
+
+  const base = isPremium ? PREMIUM_LIMITS : FREE_LIMITS;
+  const limits = useMemo(() => (isPremium ? base : { ...base, documents: base.documents + rewards.docBonus, ai_per_day: base.ai_per_day + rewards.aiToday }), [isPremium, base, rewards]);
   const canAdd = useCallback(
     (name: 'documents' | 'reminders' | 'recurring_payments') => {
       const active = name === 'reminders' ? data.reminders.filter((r) => !r.done).length : data[name].length;
@@ -343,7 +406,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       await supabase.auth.signOut();
     } else if (userId) {
       for (const d of dataRef.current.documents) await deleteDocumentFiles(d, 'local');
-      await AsyncStorage.multiRemove([...COLLECTIONS.map((c) => key(userId, c)), LOCAL_PROFILE_KEY, MODE_KEY, AI_USAGE_KEY]);
+      await AsyncStorage.multiRemove([...COLLECTIONS.map((c) => key(userId, c)), LOCAL_PROFILE_KEY, MODE_KEY, AI_USAGE_KEY, REWARDS_KEY]);
     }
     setData(emptyData());
     setMode('none');
@@ -364,6 +427,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       error,
       isPremium,
       limits,
+      rewards,
+      refreshRewards,
+      creditReward,
       setPrefs,
       startLocal,
       signIn,
@@ -380,7 +446,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       exportData,
       deleteAccount,
     }),
-    [ready, mode, session, userId, profile, prefs, data, loading, error, isPremium, limits, setPrefs, startLocal, signIn, signUp, resetPassword, signOut, updateProfile, refresh, save, remove, canAdd, aiUsedToday, recordAiUse, exportData, deleteAccount],
+    [ready, mode, session, userId, profile, prefs, data, loading, error, isPremium, limits, rewards, refreshRewards, creditReward, setPrefs, startLocal, signIn, signUp, resetPassword, signOut, updateProfile, refresh, save, remove, canAdd, aiUsedToday, recordAiUse, exportData, deleteAccount],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Screen, Header, Button, Field, DateField, Chips } from '../../src/components/ui';
 import { useStore } from '../../src/store';
 import { useI18n } from '../../src/i18n';
+import { maybeShowInterstitial } from '../../src/lib/ads';
 import { CURRENCIES } from '../../src/lib/categories';
 import { todayISO } from '../../src/lib/id';
 import { EXPENSE_CATEGORIES, ExpenseCategory } from '../../src/store/types';
@@ -11,7 +12,7 @@ import { space, type } from '../../src/theme';
 
 export default function ExpenseEdit() {
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { data, save, remove, prefs } = useStore();
+  const { data, save, remove, prefs, isPremium } = useStore();
   const { t } = useI18n();
   const existing = id ? data.expenses.find((e) => e.id === id) : undefined;
   const [title, setTitle] = useState(existing?.title ?? '');
@@ -32,6 +33,7 @@ export default function ExpenseEdit() {
     setBusy(true);
     try {
       await save('expenses', { id: existing?.id, title: title.trim(), amount: amt, currency, category, spent_on: date ?? todayISO(), payment_id: existing?.payment_id ?? null }, title.trim());
+      maybeShowInterstitial(isPremium);
       router.back();
     } catch (err: any) {
       Alert.alert(t('errors.saveFailed'), err?.message);

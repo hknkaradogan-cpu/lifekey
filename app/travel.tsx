@@ -1,3 +1,4 @@
+import { AdSlot } from '../src/components/AdSlot';
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -67,6 +68,7 @@ export default function Travel() {
           <EmptyState icon="airplane-outline" title={t('travel.noTrips')} body={t('travel.noTripsBody')} action={t('travel.newTrip')} onAction={() => router.push('/trip/new')} />
         </Card>
       )}
+      <AdSlot placement="x" />
       {trips.length > 0 && <SectionHeader title={t('travel.allTrips')} />}
       {trips.map((x) => (
         <Row key={x.id} icon="airplane-outline" title={x.destination} subtitle={formatDate(x.depart_date) + (x.return_date ? ` – ${formatDate(x.return_date)}` : '')} meta={t('travel.checklistProgress', { done: x.checklist.filter((c) => c.done).length, total: x.checklist.length })} onPress={() => router.push(`/trip/${x.id}`)} />

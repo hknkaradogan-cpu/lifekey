@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Screen, Header, Button, Field, DateField, Chips, ToggleRow, Banner } from '../../src/components/ui';
 import { useStore } from '../../src/store';
 import { useI18n } from '../../src/i18n';
+import { maybeShowInterstitial } from '../../src/lib/ads';
 import { useReminders } from '../../src/lib/useReminders';
 import { CURRENCIES } from '../../src/lib/categories';
 import type { PaymentInterval } from '../../src/store/types';
@@ -13,7 +14,7 @@ const INTERVALS: PaymentInterval[] = ['weekly', 'monthly', 'quarterly', 'yearly'
 
 export default function PaymentEdit() {
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { data, save, remove, prefs, canAdd, limits } = useStore();
+  const { data, save, remove, prefs, canAdd, limits, isPremium } = useStore();
   const { t } = useI18n();
   const { syncLinkedReminder, removeLinked } = useReminders();
   const existing = id ? data.recurring_payments.find((p) => p.id === id) : undefined;
@@ -35,6 +36,7 @@ export default function PaymentEdit() {
         <Header title={t('money.addPayment')} />
         <Banner tone="warning" text={t('premium.limitReached', { n: limits.recurring_payments })} />
         <Button title={t('premium.upgrade')} onPress={() => router.replace('/premium')} />
+        <Text style={[type.small, { marginTop: space.md, textAlign: 'center' }]}>{t('rewards.onlyDocs')}</Text>
       </Screen>
     );
 
@@ -50,6 +52,7 @@ export default function PaymentEdit() {
     try {
       const p = await save('recurring_payments', { id: existing?.id, name: name.trim(), amount: amt, currency, interval, next_due: nextDue, is_subscription: isSub, active, category: isSub ? 'subscription' : 'bill' }, name.trim());
       await syncLinkedReminder({ source_type: 'payment', source_id: p.id, kind: isSub ? 'subscription' : 'payment', title: t(isSub ? 'reminder.subRenews' : 'reminder.paymentDue', { name: p.name }), date: remind && active ? p.next_due : null });
+      maybeShowInterstitial(isPremium);
       router.back();
     } catch (err: any) {
       Alert.alert(t('errors.saveFailed'), err?.message);

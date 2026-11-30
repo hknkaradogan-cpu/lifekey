@@ -1,3 +1,4 @@
+import { AdSlot } from '../../src/components/AdSlot';
 import React, { useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -84,6 +85,7 @@ export default function Profile() {
         <Row key={m.href} icon={m.icon} title={m.label} right={chev} onPress={() => router.push(m.href as any)} />
       ))}
 
+      <AdSlot placement="x" />
       <Button
         variant="secondary"
         icon="log-out-outline"

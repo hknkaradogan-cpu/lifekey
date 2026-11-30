@@ -1,3 +1,4 @@
+import { AdSlot } from '../../src/components/AdSlot';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -110,6 +111,7 @@ export default function Radar() {
       {((filter === 'upcoming' && !upcoming.length) || (filter === 'overdue' && !overdue.length) || (filter === 'done' && !done.length)) && (
         <EmptyState icon="notifications-off-outline" title={t(`radar.empty.${filter}`)} />
       )}
-      <Button variant="secondary" icon="add" title={t('reminder.new')} onPress={() => router.push('/reminder/edit')} style={{ marginTop: space.md }} />    </Screen>
+      <Button variant="secondary" icon="add" title={t('reminder.new')} onPress={() => router.push('/reminder/edit')} style={{ marginTop: space.md }} />
+      <AdSlot placement="radar" />    </Screen>
   );
 }

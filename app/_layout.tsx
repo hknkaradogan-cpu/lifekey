@@ -9,6 +9,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StoreProvider, useStore } from '../src/store';
 import { I18nProvider, Lang, DICTIONARIES } from '../src/i18n';
 import { colors } from '../src/theme';
+import { initAds } from '../src/lib/ads';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 SystemUI.setBackgroundColorAsync(colors.midnight).catch(() => {});
@@ -16,7 +17,10 @@ SystemUI.setBackgroundColorAsync(colors.midnight).catch(() => {});
 function Gate() {
   const { ready, prefs, setPrefs } = useStore();
   useEffect(() => {
-    if (ready) SplashScreen.hideAsync().catch(() => {});
+    if (!ready) return;
+    SplashScreen.hideAsync().catch(() => {});
+    initAds();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready]);
   if (!ready) return <View style={{ flex: 1, backgroundColor: colors.midnight }} />;
   const initial = (prefs.language in DICTIONARIES ? prefs.language : 'en') as Lang;
