@@ -1,37 +1,54 @@
 {
   "expo": {
-    "name": "lifekey",
+    "name": "LIFEKEY",
     "slug": "lifekey",
+    "scheme": "lifekey",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#080E1B",
     "newArchEnabled": true,
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
-    },
     "ios": {
-      "supportsTablet": true
+      "bundleIdentifier": "com.lifekey.app",
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "LIFEKEY uses the camera to scan your documents.",
+        "NSPhotoLibraryUsageDescription": "LIFEKEY lets you add documents from your photo library.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
+      "package": "com.lifekey.app",
+      "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
+        "monochromeImage": "./assets/adaptive-monochrome.png",
+        "backgroundColor": "#080E1B"
       },
       "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": ["android.permission.CAMERA", "android.permission.POST_NOTIFICATIONS", "android.permission.SCHEDULE_EXACT_ALARM"],
+      "blockedPermissions": ["android.permission.RECORD_AUDIO"]
     },
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "extra": {
+      "supportsRTL": true
     },
     "plugins": [
       "expo-router",
       "expo-font",
       "expo-secure-store",
-      "expo-localization",
-      "@react-native-community/datetimepicker"
-    ]
+      ["expo-localization", { "supportedLocales": { "ios": ["en", "tr", "de", "ar"], "android": ["en", "tr", "de", "ar"] } }],
+      "@react-native-community/datetimepicker",
+      ["expo-splash-screen", { "image": "./assets/splash-icon.png", "imageWidth": 160, "resizeMode": "contain", "backgroundColor": "#080E1B" }],
+      ["expo-notifications", { "icon": "./assets/adaptive-monochrome.png", "color": "#269FFF" }],
+      ["expo-image-picker", { "cameraPermission": "LIFEKEY uses the camera to scan your documents.", "photosPermission": "LIFEKEY lets you add documents from your photo library.", "microphonePermission": false }]
+    ],
+    "experiments": {
+      "typedRoutes": false
+    }
   }
 }
