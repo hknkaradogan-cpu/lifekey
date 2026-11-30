@@ -7,7 +7,6 @@ import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 
 const ANTHROPIC_KEY = Deno.env.get('ANTHROPIC_API_KEY') ?? '';
 const MODEL = Deno.env.get('AI_MODEL') ?? 'claude-haiku-5-5';
-const LIMITS = { free: 10, premium: 200 };
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 
@@ -42,12 +41,10 @@ Deno.serve(async (req) => {
   const { data: prefs } = await admin.from('user_preferences').select('ai_consent').eq('user_id', user.id).maybeSingle();
   if (!prefs?.ai_consent) return json({ error: 'consent_required' }, 403);
 
-  // Rate limiting.
-  const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
-  const { count } = await admin.from('ai_usage').select('id', { count: 'exact', head: true }).eq('user_id', user.id).gte('created_at', since);
-  const { data: sub } = await admin.from('subscriptions').select('status,current_period_end').eq('user_id', user.id).maybeSingle();
-  const premium = sub?.status === 'active' && new Date(sub.current_period_end) > new Date();
-  if ((count ?? 0) >= (premium ? LIMITS.premium : LIMITS.free)) return json({ error: 'rate_limited' }, 429);
+  // Server-side daily allowance (free / premium / rewarded-ad bonus), see ai_remaining() in SQL.
+  const { data: remaining, error: remErr } = await userClient.rpc('ai_remaining');
+  if (remErr) return json({ error: 'limit_check_failed' }, 500);
+  if ((remaining ?? 0) <= 0) return json({ error: 'rate_limited' }, 429);
 
   let body: any;
   try {
