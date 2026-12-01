@@ -7,6 +7,7 @@ import { Screen, Header, Card, Button, Banner } from '../src/components/ui';
 import { KeyLogo } from '../src/components/KeyLogo';
 import { RewardOffer } from '../src/components/RewardOffer';
 import { useStore, cloudEnabled } from '../src/store';
+import { friendlyError } from '../src/lib/errors';
 import { useI18n } from '../src/i18n';
 import { PAYMENT_URL, PlanKey } from '../src/lib/monetization';
 import { buyPlan, listenForPurchases, loadStorePlans, restoreStorePurchases, StorePlan } from '../src/lib/billing';
@@ -38,7 +39,7 @@ export default function Premium() {
       },
       onError: (cancelled, message) => {
         setBusy(false);
-        if (!cancelled) Alert.alert(t('premium.purchaseFailed'), message);
+        if (!cancelled) Alert.alert(t('premium.purchaseFailed'), friendlyError(t, message));
       },
     });
     return () => {
@@ -70,7 +71,7 @@ export default function Premium() {
         await buyPlan(selected, userId);
       } catch (e: any) {
         setBusy(false);
-        Alert.alert(t('premium.purchaseFailed'), e?.message);
+        Alert.alert(t('premium.purchaseFailed'), friendlyError(t, e));
       }
       return;
     }

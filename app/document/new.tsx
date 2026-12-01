@@ -6,6 +6,7 @@ import { Screen, Header, Button, Card, Banner, IconBadge } from '../../src/compo
 import { RewardOffer } from '../../src/components/RewardOffer';
 import { DocumentForm, DocDraft, emptyDraft, draftToRecord } from '../../src/components/DocumentForm';
 import { useStore } from '../../src/store';
+import { friendlyError } from '../../src/lib/errors';
 import { useI18n } from '../../src/i18n';
 import { useReminders } from '../../src/lib/useReminders';
 import { PickedFile, scanWithCamera, pickImage, pickPdf, storeLocally, uploadToCloud, extractWithAI } from '../../src/lib/documents';
@@ -34,7 +35,7 @@ export default function NewDocument() {
         if (!draft.title) setDraft((d) => ({ ...d, title: res.name.replace(/\.[a-z0-9]+$/i, '').slice(0, 60) }));
       }
     } catch (e: any) {
-      Alert.alert(t('errors.generic'), e?.message);
+      Alert.alert(t('errors.generic'), friendlyError(t, e));
     }
   };
 
@@ -70,7 +71,7 @@ export default function NewDocument() {
       }));
       setExtracted(true);
     } catch (e: any) {
-      Alert.alert(t('doc.extractFailed'), e?.message === 'pdf_not_supported' ? t('doc.pdfNoExtract') : e?.message);
+      Alert.alert(t('doc.extractFailed'), e?.message === 'pdf_not_supported' ? t('doc.pdfNoExtract') : friendlyError(t, e));
     } finally {
       setExtracting(false);
     }
@@ -91,7 +92,7 @@ export default function NewDocument() {
       await syncDocumentReminders(doc);
       router.replace(`/document/${doc.id}`);
     } catch (e: any) {
-      Alert.alert(t('errors.saveFailed'), e?.message);
+      Alert.alert(t('errors.saveFailed'), friendlyError(t, e));
     } finally {
       setSaving(false);
     }

@@ -3,6 +3,7 @@ import { Alert, Pressable, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Screen, Header, Button, Field, DateField, Chips, ToggleRow, Banner } from '../../src/components/ui';
 import { useStore } from '../../src/store';
+import { friendlyError } from '../../src/lib/errors';
 import { useI18n } from '../../src/i18n';
 import { maybeShowInterstitial } from '../../src/lib/ads';
 import { useReminders } from '../../src/lib/useReminders';
@@ -57,7 +58,7 @@ export default function ReminderEdit() {
       maybeShowInterstitial(isPremium);
       router.back();
     } catch (e: any) {
-      Alert.alert(t('errors.saveFailed'), e?.message);
+      Alert.alert(t('errors.saveFailed'), friendlyError(t, e));
     } finally {
       setBusy(false);
     }

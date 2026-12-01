@@ -5,12 +5,15 @@ export const DOC_CATEGORIES = [
   'passport',
   'identity',
   'driving_license',
+  'health',
+  'property',
   'invoice',
   'receipt',
   'warranty',
   'contract',
   'insurance',
   'travel',
+  'personal',
   'other',
 ] as const;
 export type DocCategory = (typeof DOC_CATEGORIES)[number];
@@ -18,10 +21,10 @@ export type DocCategory = (typeof DOC_CATEGORIES)[number];
 /** Filter groups shown as chips on the Smart Vault screen (matches reference). */
 export const VAULT_GROUPS: Record<'all' | 'ids' | 'finance' | 'travel' | 'other', DocCategory[] | null> = {
   all: null,
-  ids: ['passport', 'identity', 'driving_license'],
-  finance: ['invoice', 'receipt', 'warranty', 'contract', 'insurance'],
+  ids: ['passport', 'identity', 'driving_license', 'health'],
+  finance: ['invoice', 'receipt', 'warranty', 'contract', 'insurance', 'property'],
   travel: ['travel', 'passport'],
-  other: ['other'],
+  other: ['personal', 'other'],
 };
 
 export interface BaseRecord {

@@ -5,6 +5,7 @@ import type { Session } from '@supabase/supabase-js';
 import { cloudEnabled, supabase, DOCUMENT_BUCKET } from '../lib/supabase';
 import { nowISO, uuid } from '../lib/id';
 import { cancelAll, cancelReminder } from '../lib/notifications';
+import { clearEmergencyLocal } from '../lib/emergency';
 import { REWARD_RULES, RewardType } from '../lib/rewarded';
 import {
   COLLECTIONS,
@@ -161,7 +162,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         const prof = await supabase.from('profiles').select('full_name,email').eq('id', userId).maybeSingle();
         if (prof.data) setProfile({ full_name: prof.data.full_name ?? '', email: prof.data.email ?? session?.user.email ?? null });
         const sub = await supabase.from('subscriptions').select('status,current_period_end').eq('user_id', userId).maybeSingle();
-        setIsPremium(!!sub.data && sub.data.status === 'active' && new Date(sub.data.current_period_end) > new Date());
+        // Same rule as public.is_premium() on the server ('cancelled' = auto-renew off, still paid).
+        setIsPremium(!!sub.data && ['active', 'grace', 'cancelled'].includes(sub.data.status) && new Date(sub.data.current_period_end) > new Date());
         const pr = await supabase.from('user_preferences').select('*').eq('user_id', userId).maybeSingle();
         if (pr.data) {
           const merged = { ...DEFAULT_PREFS, ...prefs, ...pickPrefs(pr.data), onboarded: true };
@@ -232,7 +234,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
-    if (mode === 'cloud' && supabase) await supabase.auth.signOut();
+    if (mode === 'cloud' && supabase) {
+      await supabase.auth.signOut();
+      await clearEmergencyLocal(); // a different person may sign in on this phone
+    }
     await AsyncStorage.removeItem(MODE_KEY);
     await cancelAll();
     setMode('none');
@@ -399,6 +404,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const deleteAccount = useCallback(async () => {
     await cancelAll();
+    await clearEmergencyLocal();
     if (mode === 'cloud' && supabase) {
       // Server-side function deletes storage objects, all rows (cascade) and the auth user.
       const { error: e } = await supabase.functions.invoke('delete-account', { body: {} });

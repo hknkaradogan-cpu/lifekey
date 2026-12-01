@@ -44,3 +44,40 @@ create unique index if not exists subscriptions_original_tx_unique
 create unique index if not exists subscription_events_web_dedupe
   on public.subscription_events(platform, event, (raw->>'payment_id'))
   where platform = 'web' and raw ? 'payment_id';
+
+
+-- 6) 'cancelled' means auto-renew was turned off: the user has still paid
+--    until current_period_end, so Premium continues until then. Refunds and
+--    revocations are stored as 'expired'.
+create or replace function public.is_premium(uid uuid) returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.subscriptions where user_id = uid and status in ('active','grace','cancelled') and current_period_end > now())
+$$;
+revoke all on function public.is_premium(uuid) from public, anon, authenticated;
+grant execute on function public.is_premium(uuid) to service_role;
+
+create or replace function public.admin_stats() returns jsonb language plpgsql stable security definer set search_path = public, storage as $$
+declare r jsonb;
+begin
+  if not public.is_admin() then raise exception 'not_admin' using errcode = '42501'; end if;
+  select jsonb_build_object(
+    'total_users', (select count(*) from auth.users),
+    'dau', (select count(distinct user_id) from user_activity where created_at >= now() - interval '1 day'),
+    'mau', (select count(distinct user_id) from user_activity where created_at >= now() - interval '30 days'),
+    'premium_users', (select count(*) from subscriptions where status in ('active','grace','cancelled') and current_period_end > now()),
+    'free_users', (select count(*) from auth.users u where not public.is_premium(u.id)),
+    'subs_by_plan', (select coalesce(jsonb_object_agg(plan, n), '{}') from (select plan, count(*) n from subscriptions where status in ('active','grace','cancelled') and current_period_end > now() group by plan) x),
+    'cancellations_30d', (select count(*) from subscription_events where event in ('cancelled','refunded') and created_at >= now() - interval '30 days'),
+    'revenue_30d', (select coalesce(jsonb_object_agg(currency, total), '{}') from (select currency, sum(amount_micros)/1e6 total from subscription_events where event in ('purchased','renewed') and amount_micros is not null and created_at >= now() - interval '30 days' group by currency) x),
+    'ad_events_30d', (select coalesce(jsonb_object_agg(event, n), '{}') from (select event, count(*) n from ad_events where created_at >= now() - interval '30 days' group by event) x),
+    'rewards_30d', (select coalesce(jsonb_object_agg(reward_type, n), '{}') from (select reward_type, count(*) n from reward_ledger where created_at >= now() - interval '30 days' group by reward_type) x),
+    'ai_requests_today', (select count(*) from ai_usage where created_at >= date_trunc('day', now())),
+    'ai_requests_30d', (select count(*) from ai_usage where created_at >= now() - interval '30 days'),
+    'storage_bytes', (select coalesce(sum((metadata->>'size')::bigint), 0) from storage.objects where bucket_id = 'documents'),
+    'documents', (select count(*) from documents),
+    'errors_7d', (select count(*) from app_errors where created_at >= now() - interval '7 days'),
+    'recent_errors', (select coalesce(jsonb_agg(e), '[]') from (select message, screen, platform, app_version, created_at from app_errors order by created_at desc limit 20) e),
+    'open_tickets', (select count(*) from support_tickets where status <> 'closed'),
+    'config', (select jsonb_object_agg(key, value) from app_config)
+  ) into r;
+  return r;
+end $$;

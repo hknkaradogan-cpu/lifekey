@@ -128,6 +128,8 @@ select t.ok(public.ai_remaining() = 200, 'Premium raises the AI limit');
 insert into public.documents (user_id, title, category) values (auth.uid(), 'doc 27', 'other');
 select t.ok(true, 'Premium user can exceed the free document limit');
 reset role;
+update public.subscriptions set status = 'cancelled' where user_id = 'cccccccc-0000-0000-0000-000000000003';
+select t.ok(public.is_premium('cccccccc-0000-0000-0000-000000000003'), 'auto-renew turned off: Premium stays until the paid period ends');
 update public.subscriptions set current_period_end = now() - interval '1 day' where user_id = 'cccccccc-0000-0000-0000-000000000003';
 select t.ok(not public.is_premium('cccccccc-0000-0000-0000-000000000003'), 'expired subscription no longer counts as Premium');
 

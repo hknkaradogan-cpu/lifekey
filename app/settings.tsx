@@ -7,6 +7,7 @@ import Constants from 'expo-constants';
 import { Screen, Header, Card, Chips, ToggleRow, SectionHeader, Button, Row } from '../src/components/ui';
 import { useStore } from '../src/store';
 import { LANGUAGES, useI18n, Lang } from '../src/i18n';
+import { friendlyError } from '../src/lib/errors';
 import { CURRENCIES } from '../src/lib/categories';
 import { ensureNotificationPermission, cancelAll } from '../src/lib/notifications';
 import { colors, space, type } from '../src/theme';
@@ -29,7 +30,7 @@ export default function Settings() {
       if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(path, { mimeType: 'application/json', dialogTitle: t('settings.export') });
       await save('user_activity', { action: 'exported', entity: 'account', label: t('settings.export') } as any);
     } catch (e: any) {
-      Alert.alert(t('errors.generic'), e?.message);
+      Alert.alert(t('errors.generic'), friendlyError(t, e));
     }
   };
 
@@ -44,7 +45,7 @@ export default function Settings() {
             await deleteAccount();
             router.replace('/login');
           } catch (e: any) {
-            Alert.alert(t('errors.generic'), e?.message);
+            Alert.alert(t('errors.generic'), friendlyError(t, e));
           }
         },
       },

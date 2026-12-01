@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Screen, Header, Button, Field, DateField, Card, Chips, SectionHeader, Banner } from '../../src/components/ui';
 import { useStore } from '../../src/store';
+import { friendlyError } from '../../src/lib/errors';
 import { useI18n } from '../../src/i18n';
 import { useReminders } from '../../src/lib/useReminders';
 import { DEFAULT_CHECKLIST_KEYS, OFFICIAL_SOURCES, tripChecks } from '../../src/lib/travel';
@@ -42,7 +43,7 @@ export default function TripScreen() {
       if (isNew) router.replace(`/trip/${saved.id}`);
       else setEditing(false);
     } catch (e: any) {
-      Alert.alert(t('errors.saveFailed'), e?.message);
+      Alert.alert(t('errors.saveFailed'), friendlyError(t, e));
     } finally {
       setBusy(false);
     }

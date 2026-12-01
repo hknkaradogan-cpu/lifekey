@@ -6,6 +6,7 @@ import * as Sharing from 'expo-sharing';
 import { Screen, Header, Button, Card, EmptyState, Banner } from '../../src/components/ui';
 import { DocumentForm, DocDraft, draftToRecord, recordToDraft } from '../../src/components/DocumentForm';
 import { useStore } from '../../src/store';
+import { friendlyError } from '../../src/lib/errors';
 import { useI18n } from '../../src/i18n';
 import { useReminders } from '../../src/lib/useReminders';
 import { signedUrl } from '../../src/lib/documents';
@@ -63,7 +64,7 @@ export default function DocumentDetail() {
             await remove('documents', doc.id, doc.title);
             router.back();
           } catch (e: any) {
-            Alert.alert(t('errors.generic'), e?.message);
+            Alert.alert(t('errors.generic'), friendlyError(t, e));
           }
         },
       },
@@ -77,7 +78,7 @@ export default function DocumentDetail() {
       await syncDocumentReminders(updated);
       setEditing(false);
     } catch (e: any) {
-      Alert.alert(t('errors.saveFailed'), e?.message);
+      Alert.alert(t('errors.saveFailed'), friendlyError(t, e));
     } finally {
       setSaving(false);
     }

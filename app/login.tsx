@@ -4,10 +4,12 @@ import { router } from 'expo-router';
 import { Screen, Button, Field, Banner, Chips } from '../src/components/ui';
 import { KeyLogo } from '../src/components/KeyLogo';
 import { useI18n } from '../src/i18n';
+import { friendlyError } from '../src/lib/errors';
 import { useStore, cloudEnabled } from '../src/store';
 import { colors, type, space } from '../src/theme';
 
 type Tab = 'signin' | 'register' | 'forgot' | 'device';
+const fail = (message: string) => Object.assign(new Error(message), { local: true });
 const emailOk = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.trim());
 
 export default function Login() {
@@ -26,7 +28,7 @@ export default function Login() {
     try {
       await fn();
     } catch (e: any) {
-      setMsg({ tone: 'danger', text: e?.message ?? t('errors.generic') });
+      setMsg({ tone: 'danger', text: e?.local ? e.message : friendlyError(t, e) });
     } finally {
       setBusy(false);
     }
@@ -35,23 +37,23 @@ export default function Login() {
   const submit = () =>
     run(async () => {
       if (tab === 'device') {
-        if (!name.trim()) throw new Error(t('auth.nameRequired'));
+        if (!name.trim()) throw fail(t('auth.nameRequired'));
         await startLocal(name);
         router.replace('/(tabs)');
         return;
       }
-      if (!emailOk(email)) throw new Error(t('auth.invalidEmail'));
+      if (!emailOk(email)) throw fail(t('auth.invalidEmail'));
       if (tab === 'forgot') {
         await resetPassword(email);
         setMsg({ tone: 'success', text: t('auth.resetSent') });
         return;
       }
-      if (password.length < 8) throw new Error(t('auth.passwordShort'));
+      if (password.length < 8) throw fail(t('auth.passwordShort'));
       if (tab === 'signin') {
         await signIn(email, password);
         router.replace('/(tabs)');
       } else {
-        if (!name.trim()) throw new Error(t('auth.nameRequired'));
+        if (!name.trim()) throw fail(t('auth.nameRequired'));
         const r = await signUp(email, password, name);
         if (r.needsVerification) {
           setMsg({ tone: 'success', text: t('auth.verifySent') });

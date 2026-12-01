@@ -17,7 +17,7 @@ export const cloudEnabled = url.startsWith('https://') && anonKey.length > 20;
  * so the session is split into chunks inside the device keychain/keystore.
  */
 const CHUNK = 1800;
-const chunkedSecureStorage = {
+export const chunkedSecureStorage = {
   async getItem(key: string): Promise<string | null> {
     const count = await SecureStore.getItemAsync(`${key}.n`);
     if (!count) return null;

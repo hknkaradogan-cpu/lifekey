@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Screen, Header, Card, Row, Button, Field, IconName } from '../../src/components/ui';
 import { useStore } from '../../src/store';
+import { friendlyError } from '../../src/lib/errors';
 import { useI18n } from '../../src/i18n';
 import { colors, space, type } from '../../src/theme';
 
@@ -44,7 +45,7 @@ export default function Profile() {
                   await updateProfile({ full_name: name.trim() });
                   setEditing(false);
                 } catch (e: any) {
-                  Alert.alert(t('errors.saveFailed'), e?.message);
+                  Alert.alert(t('errors.saveFailed'), friendlyError(t, e));
                 }
               }}
             />

@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, Share, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -37,16 +37,21 @@ function Bot() {
 
 export default function Assistant() {
   const store = useStore();
-  const { data, prefs, mode, isPremium, limits, aiUsedToday, recordAiUse } = store;
+  const { data, prefs, mode, isPremium, limits, rewards } = store;
   const { t, lang, formatDate, formatMoney, isRTL } = useI18n();
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [limitHit, setLimitHit] = useState(false);
+  const [aiLeft, setAiLeft] = useState<number | null>(null);
   const listRef = useRef<FlatList<Msg>>(null);
 
   const records = { documents: data.documents, payments: data.recurring_payments, reminders: data.reminders, expenses: data.expenses, trips: data.trips };
   const cloudAI = mode === 'cloud' && prefs.ai_consent && !!supabase;
+  useEffect(() => {
+    if (!cloudAI) return;
+    supabase!.rpc('ai_remaining').then(({ data: n }) => typeof n === 'number' && setAiLeft(n), () => {});
+  }, [cloudAI, rewards.aiToday]);
 
   const ask = async (q: string) => {
     const question = q.trim();
@@ -58,17 +63,27 @@ export default function Assistant() {
     let engine: 'device' | 'cloud' = 'device';
     try {
       if (cloudAI) {
-        const used = await aiUsedToday();
-        if (used >= limits.ai_per_day) {
+        // The daily allowance (free / premium / rewarded-ad bonus) is decided by the server.
+        const { data: remaining } = await supabase!.rpc('ai_remaining');
+        if (typeof remaining === 'number' && remaining <= 0) {
           setLimitHit(true);
+          setAiLeft(0);
           answer = { facts: [t('ai.limitReached', { n: limits.ai_per_day })], suggestions: isPremium ? [] : [t('ai.upgradeForMore')], sources: [] };
         } else {
           const { data: res, error } = await supabase!.functions.invoke('ai-assistant', { body: { mode: 'chat', question, language: lang, context: buildContext(records) } });
-          if (error) throw error;
-          await recordAiUse();
-          const routeFor = (s: { type: string; id: string }) => (s.type === 'document' ? `/document/${s.id}` : s.type === 'payment' ? `/payment/edit?id=${s.id}` : s.type === 'trip' ? `/trip/${s.id}` : `/reminder/edit?id=${s.id}`);
-          answer = { facts: res.facts ?? [], suggestions: res.suggestions ?? [], draft: res.draft ?? undefined, sources: (res.sources ?? []).map((s: any) => ({ label: s.label ?? s.type, route: routeFor(s) })) };
-          engine = 'cloud';
+          if (error) {
+            const status = (error as any)?.context?.status;
+            if (status === 429) {
+              setLimitHit(true);
+              setAiLeft(0);
+              answer = { facts: [t('ai.limitReached', { n: limits.ai_per_day })], suggestions: isPremium ? [] : [t('ai.upgradeForMore')], sources: [] };
+            } else throw error;
+          } else {
+            const routeFor = (s: { type: string; id: string }) => (s.type === 'document' ? `/document/${s.id}` : s.type === 'payment' ? `/payment/edit?id=${s.id}` : s.type === 'trip' ? `/trip/${s.id}` : `/reminder/edit?id=${s.id}`);
+            answer = { facts: res.facts ?? [], suggestions: res.suggestions ?? [], draft: res.draft ?? undefined, sources: (res.sources ?? []).map((s: any) => ({ label: s.label ?? s.type, route: routeFor(s) })) };
+            engine = 'cloud';
+            if (typeof remaining === 'number') setAiLeft(remaining - 1);
+          }
         }
       }
     } catch {
@@ -152,6 +167,8 @@ export default function Assistant() {
                 <Bot />
                 <Text style={[type.title, { textAlign: 'center', marginTop: space.xl, marginBottom: space.lg }]}>{t('ai.howHelp')}</Text>
                 {!cloudAI && <Banner text={mode === 'cloud' ? t('ai.consentOff') : t('ai.deviceMode')} />}
+                {cloudAI && aiLeft != null && <Text style={[type.small, { textAlign: 'center', marginBottom: space.md }]}>{t('ai.left', { n: aiLeft })}</Text>}
+                {cloudAI && <Text style={[type.tiny, { textAlign: 'center', marginBottom: space.md }]}>{t('ai.accuracyNote')}</Text>}
                 {suggestions.map((s) => (
                   <Pressable key={s} accessibilityRole="button" onPress={() => ask(s)} style={({ pressed }) => ({ backgroundColor: pressed ? colors.cardHigh : colors.card, borderRadius: radius.lg, paddingVertical: 14, paddingHorizontal: 18, marginBottom: 10, borderWidth: 1, borderColor: colors.border, alignSelf: 'flex-start', maxWidth: '90%' })}>
                     <Text style={[type.body, { fontSize: 16 }]}>{s}</Text>
@@ -169,7 +186,7 @@ export default function Assistant() {
               renderAnswer(item)
             )
           }
-          ListFooterComponent={busy ? <ActivityIndicator color={colors.cyan} style={{ alignSelf: 'flex-start', margin: 10 }} /> : limitHit ? <RewardOffer types={['ai']} onEarned={() => setLimitHit(false)} /> : null}
+          ListFooterComponent={busy ? <ActivityIndicator color={colors.cyan} style={{ alignSelf: 'flex-start', margin: 10 }} /> : limitHit ? <RewardOffer types={['ai']} onEarned={() => { setLimitHit(false); setAiLeft(null); }} /> : null}
         />
         <View style={{ flexDirection: 'row', alignItems: 'center', margin: space.lg, marginTop: 0, backgroundColor: colors.navy, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, paddingStart: 18, paddingEnd: 6, height: 54 }}>
           <TextInput value={input} onChangeText={setInput} placeholder={t('ai.placeholder')} placeholderTextColor={colors.faint} style={{ flex: 1, color: colors.white, fontSize: 15, textAlign: isRTL ? 'right' : 'left' }} onSubmitEditing={() => ask(input)} returnKeyType="send" accessibilityLabel={t('ai.placeholder')} />

@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Screen, Header, Card, Button, Field, Chips, SectionHeader, EmptyState, Banner, Row, Loading } from '../src/components/ui';
 import { useStore } from '../src/store';
+import { friendlyError } from '../src/lib/errors';
 import { useI18n } from '../src/i18n';
 import { supabase } from '../src/lib/supabase';
 import type { FamilyTaskRecord } from '../src/store/types';
@@ -52,7 +53,7 @@ export default function Family() {
         setMembers([]);
       }
     } catch (e: any) {
-      Alert.alert(t('errors.generic'), e?.message);
+      Alert.alert(t('errors.generic'), friendlyError(t, e));
     } finally {
       setLoading(false);
     }
@@ -69,7 +70,7 @@ export default function Family() {
       if (error) throw error;
       await load();
     } catch (e: any) {
-      Alert.alert(t('errors.generic'), e?.message);
+      Alert.alert(t('errors.generic'), friendlyError(t, e));
     } finally {
       setBusy(false);
     }
@@ -204,7 +205,7 @@ export default function Family() {
               onPress={async () => {
                 if (!taskTitle.trim()) return;
                 const { error } = await supabase!.from('family_tasks').insert({ group_id: group.id, user_id: userId, title: taskTitle.trim(), done: false });
-                if (error) return Alert.alert(t('errors.saveFailed'), error.message);
+                if (error) return Alert.alert(t('errors.saveFailed'), friendlyError(t, error));
                 setTaskTitle('');
                 load();
               }}
