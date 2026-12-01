@@ -96,6 +96,17 @@ select set_config('request.jwt.claims', '{"sub":"cccccccc-0000-0000-0000-0000000
 set role authenticated;
 insert into public.documents (user_id, title, category) select auth.uid(), 'doc ' || g, 'other' from generate_series(1, 25) g;
 select t.must_fail($$insert into public.documents (user_id, title, category) values (auth.uid(), 'doc 26', 'other')$$, 'free user blocked at document limit (server-side)');
+-- The app saves edits with an upsert (INSERT ... ON CONFLICT DO UPDATE); editing must still work at the limit.
+do $$ declare d uuid; begin
+  select id into d from public.documents where user_id = auth.uid() limit 1;
+  insert into public.documents (id, user_id, title, category) values (d, auth.uid(), 'renamed at limit', 'other')
+    on conflict (id) do update set title = excluded.title;
+end $$;
+select t.ok((select count(*) from public.documents where title = 'renamed at limit') = 1, 'editing a record at the limit still works (upsert)');
+-- Users must not be able to probe other users' plan or reward state.
+select t.must_fail($$select public.is_premium('aaaaaaaa-0000-0000-0000-000000000001')$$, 'cannot check another user''s Premium status');
+select t.must_fail($$select * from public.rewards_for('aaaaaaaa-0000-0000-0000-000000000001')$$, 'cannot read another user''s reward balance');
+select t.must_fail($$select public.effective_limit('aaaaaaaa-0000-0000-0000-000000000001', 'documents')$$, 'cannot read another user''s limits');
 reset role;
 -- AdMob SSV function (service role) credits a verified reward
 insert into public.reward_ledger (user_id, reward_type, amount, transaction_id) values ('cccccccc-0000-0000-0000-000000000003', 'docs', 2, 'admob-tx-1');

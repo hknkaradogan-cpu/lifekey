@@ -37,6 +37,14 @@ Deno.serve(async (req) => {
   const { data: user } = await db.auth.admin.getUserById(b.user_id);
   if (!user?.user) return json({ error: 'unknown_user' }, 404);
 
+  if (!['purchased', 'renewed', 'cancelled', 'refunded'].includes(b.event) || !b.payment_id) return json({ error: 'bad_payload' }, 400);
+  // Replay protection: each (payment_id, event) is processed once.
+  const { error: dupErr } = await db.from('subscription_events').insert({
+    user_id: b.user_id, platform: 'web', event: b.event, product_id: b.plan,
+    amount_micros: typeof b.amount === 'number' ? Math.round(b.amount * 1e6) : null, currency: b.currency ?? null, raw: { payment_id: String(b.payment_id) },
+  });
+  if (dupErr) return json({ ok: true, duplicate: true });
+
   const active = b.event === 'purchased' || b.event === 'renewed';
   const end = active ? new Date(b.period_end) : new Date();
   if (active && isNaN(end.getTime())) return json({ error: 'bad_period_end' }, 400);
@@ -50,10 +58,6 @@ Deno.serve(async (req) => {
     auto_renewing: b.event !== 'cancelled',
     cancelled_at: b.event === 'cancelled' ? new Date().toISOString() : null,
     updated_at: new Date().toISOString(),
-  });
-  await db.from('subscription_events').insert({
-    user_id: b.user_id, platform: 'web', event: b.event, product_id: b.plan,
-    amount_micros: typeof b.amount === 'number' ? Math.round(b.amount * 1e6) : null, currency: b.currency ?? null, raw: { payment_id: b.payment_id },
   });
   return json({ ok: true });
 });

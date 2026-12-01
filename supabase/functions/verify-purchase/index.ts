@@ -25,6 +25,10 @@ Deno.serve(async (req) => {
       const { data: other } = await db.from('subscriptions').select('user_id').eq('purchase_token', token).neq('user_id', user.id).maybeSingle();
       if (other) return json({ error: 'token_in_use' }, 409);
     }
+    if (platform === 'ios' && v.originalTransactionId) {
+      const { data: other } = await db.from('subscriptions').select('user_id').eq('platform', 'ios').eq('original_transaction_id', v.originalTransactionId).neq('user_id', user.id).maybeSingle();
+      if (other) return json({ error: 'token_in_use' }, 409);
+    }
 
     await recordSubscription(db, user.id, platform, v, token, body.restore ? 'restored' : 'purchased', { productId: v.productId });
 
