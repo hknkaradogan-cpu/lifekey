@@ -49,24 +49,31 @@ jobs:
         working-directory: android
         run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
 
-      - name: Rename APK
+      - name: Build release AAB (Play bundle)
+        working-directory: android
+        run: ./gradlew bundleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+
+      - name: Rename APK and AAB
         run: |
           mkdir -p dist
           cp android/app/build/outputs/apk/release/app-release.apk dist/LIFEKEY-${{ github.run_number }}.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab dist/LIFEKEY-${{ github.run_number }}.aab
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: LIFEKEY-apk
-          path: dist/*.apk
+          path: dist/*
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
           name: LIFEKEY build ${{ github.run_number }}
           body: |
-            Test APK for Android (sideload). Signed with a test key — not for Google Play.
+            APK: sideload test build, signed with a test key — not for Google Play. In-app updates only work for builds installed from Google Play, so this APK will not show the update prompt.
+            AAB: bundle built with the test key — Google Play requires an upload key, so this file cannot be uploaded as-is.
             Commit: ${{ github.sha }}
-          files: dist/*.apk
+          files: dist/*
           prerelease: true
