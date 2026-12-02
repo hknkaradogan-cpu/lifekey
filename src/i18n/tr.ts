@@ -2,7 +2,8 @@ import type { Dictionary } from './en';
 
 const tr: Dictionary = {
   "brand": {
-    "slogan": "Hayatın. Tek Akıllı Anahtar."
+    "slogan": "Hayatın. Tek Akıllı Anahtar.",
+    "developedBy": "Geliştirici: {brand}"
   },
   "common": {
     "add": "Ekle",
@@ -567,7 +568,18 @@ const tr: Dictionary = {
       "family": "6 üyeye kadar, yıllık faturalandırılır"
     }
   },
+  "update": {
+    "title": "Güncelleme hazır",
+    "body": "LIFEKEY {version} Google Play'de hazır. En son iyileştirme ve düzeltmeler için şimdi güncelleyin.",
+    "now": "Şimdi güncelle",
+    "later": "Daha sonra",
+    "restartTitle": "Güncelleme indirildi",
+    "restartBody": "Güncellemeyi tamamlamak için LIFEKEY'i yeniden başlatın.",
+    "restart": "Şimdi yeniden başlat"
+  },
   "settings": {
+    "about": "Hakkında",
+    "developer": "Geliştirici",
     "title": "Ayarlar",
     "language": "Dil",
     "currency": "Varsayılan para birimi",

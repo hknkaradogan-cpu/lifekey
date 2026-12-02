@@ -1,6 +1,7 @@
 const en = {
   "brand": {
-    "slogan": "Your Life. One Intelligent Key."
+    "slogan": "Your Life. One Intelligent Key.",
+    "developedBy": "Developed by {brand}"
   },
   "common": {
     "add": "Add",
@@ -565,7 +566,18 @@ const en = {
       "family": "Up to 6 members, billed yearly"
     }
   },
+  "update": {
+    "title": "Update available",
+    "body": "LIFEKEY {version} is ready on Google Play. Update now to get the latest improvements and fixes.",
+    "now": "Update now",
+    "later": "Later",
+    "restartTitle": "Update downloaded",
+    "restartBody": "Restart LIFEKEY to finish installing the update.",
+    "restart": "Restart now"
+  },
   "settings": {
+    "about": "About",
+    "developer": "Developer",
     "title": "Settings",
     "language": "Language",
     "currency": "Default currency",

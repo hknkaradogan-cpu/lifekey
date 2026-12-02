@@ -3,6 +3,7 @@ import { Animated, Dimensions, Easing, StyleSheet, Text, View } from 'react-nati
 import { router } from 'expo-router';
 import Svg, { Defs, RadialGradient, Stop, Ellipse, Circle } from 'react-native-svg';
 import { KeyLogo } from '../src/components/KeyLogo';
+import { BrandLine } from '../src/components/BrandLine';
 import { useStore } from '../src/store';
 import { useI18n } from '../src/i18n';
 import { colors } from '../src/theme';
@@ -61,6 +62,7 @@ export default function Splash() {
           LIFE<Text style={{ color: colors.electric }}>KEY</Text>
         </Text>
         <Text style={st.slogan}>{t('brand.slogan')}</Text>
+        <BrandLine style={{ marginTop: 18 }} />
       </Animated.View>
       <View style={st.track}>
         <Animated.View style={[st.fill, { width: bar.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />

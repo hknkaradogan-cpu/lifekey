@@ -2,7 +2,8 @@ import type { Dictionary } from './en';
 
 const de: Dictionary = {
   "brand": {
-    "slogan": "Dein Leben. Ein intelligenter Schlüssel."
+    "slogan": "Dein Leben. Ein intelligenter Schlüssel.",
+    "developedBy": "Entwickelt von {brand}"
   },
   "common": {
     "add": "Hinzufügen",
@@ -567,7 +568,18 @@ const de: Dictionary = {
       "family": "Bis zu 6 Mitglieder, jährlich abgerechnet"
     }
   },
+  "update": {
+    "title": "Update verfügbar",
+    "body": "LIFEKEY {version} ist bei Google Play verfügbar. Jetzt aktualisieren für die neuesten Verbesserungen und Fehlerbehebungen.",
+    "now": "Jetzt aktualisieren",
+    "later": "Später",
+    "restartTitle": "Update heruntergeladen",
+    "restartBody": "Starte LIFEKEY neu, um die Installation des Updates abzuschließen.",
+    "restart": "Jetzt neu starten"
+  },
   "settings": {
+    "about": "Über die App",
+    "developer": "Entwickler",
     "title": "Einstellungen",
     "language": "Sprache",
     "currency": "Standardwährung",

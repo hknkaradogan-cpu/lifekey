@@ -2,7 +2,8 @@ import type { Dictionary } from './en';
 
 const ar: Dictionary = {
   "brand": {
-    "slogan": "حياتك. مفتاح ذكي واحد."
+    "slogan": "حياتك. مفتاح ذكي واحد.",
+    "developedBy": "طوّره {brand}"
   },
   "common": {
     "add": "إضافة",
@@ -567,7 +568,18 @@ const ar: Dictionary = {
       "family": "حتى 6 أعضاء، ويُحتسب سنويًا"
     }
   },
+  "update": {
+    "title": "يتوفر تحديث",
+    "body": "الإصدار {version} من LIFEKEY متاح على Google Play. حدّث الآن للحصول على أحدث التحسينات والإصلاحات.",
+    "now": "حدّث الآن",
+    "later": "لاحقاً",
+    "restartTitle": "تم تنزيل التحديث",
+    "restartBody": "أعد تشغيل LIFEKEY لإكمال تثبيت التحديث.",
+    "restart": "أعد التشغيل الآن"
+  },
   "settings": {
+    "about": "حول التطبيق",
+    "developer": "المطوّر",
     "title": "الإعدادات",
     "language": "اللغة",
     "currency": "العملة الافتراضية",

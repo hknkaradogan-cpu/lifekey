@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Screen, Button, Card, IconBadge, ToggleRow } from '../src/components/ui';
 import { KeyLogo } from '../src/components/KeyLogo';
+import { BrandLine } from '../src/components/BrandLine';
 import { LANGUAGES, suggestedDeviceLanguage, useI18n, Lang } from '../src/i18n';
 import { useStore } from '../src/store';
 import { colors, type, space } from '../src/theme';
@@ -31,6 +32,7 @@ export default function Onboarding() {
           LIFE<Text style={{ color: colors.electric }}>KEY</Text>
         </Text>
         <Text style={[type.small, { marginTop: 4 }]}>{t('brand.slogan')}</Text>
+        <BrandLine style={{ marginTop: 8 }} />
       </View>
 
       <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6, marginBottom: 22 }}>

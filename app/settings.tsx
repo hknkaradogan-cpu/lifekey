@@ -11,6 +11,8 @@ import { friendlyError } from '../src/lib/errors';
 import { CURRENCIES } from '../src/lib/categories';
 import { ensureNotificationPermission, cancelAll } from '../src/lib/notifications';
 import { colors, space, type } from '../src/theme';
+import { BrandLine } from '../src/components/BrandLine';
+import { APP_NAME, DEVELOPER_BRAND } from '../src/lib/brand';
 
 export default function Settings() {
   const { prefs, setPrefs, exportData, deleteAccount, mode, save } = useStore();
@@ -88,10 +90,20 @@ export default function Settings() {
       <Row icon="download-outline" title={t('settings.export')} subtitle={t('settings.exportHint')} onPress={doExport} />
       <Row icon="diamond-outline" title={t('premium.title')} onPress={() => router.push('/premium')} />
 
+      <SectionHeader title={t('settings.about')} />
+      <Card style={{ marginBottom: space.sm }}>
+        <Text style={[type.body, { fontWeight: '600' }]}>{APP_NAME} {Constants.expoConfig?.version ?? ''}</Text>
+        <Text style={[type.small, { marginTop: 4 }]}>{t('brand.slogan')}</Text>
+        <Text style={[type.small, { marginTop: 10 }]}>{t('settings.developer')}: {DEVELOPER_BRAND}</Text>
+      </Card>
+      <Row icon="shield-checkmark-outline" title={t('settings.privacyPolicy')} onPress={() => router.push('/legal/privacy')} />
+      <Row icon="document-text-outline" title={t('settings.terms')} onPress={() => router.push('/legal/terms')} />
+
       <SectionHeader title={t('settings.account')} />
       <Button variant="danger" icon="trash-outline" title={t('settings.deleteAccount')} onPress={doDelete} />
 
       <Text style={[type.tiny, { textAlign: 'center', marginTop: space.xl }]}>LIFEKEY {Constants.expoConfig?.version ?? ''} · {t('brand.slogan')}</Text>
+      <BrandLine style={{ marginTop: 6 }} />
       <View style={{ height: 20 }} />
     </Screen>
   );

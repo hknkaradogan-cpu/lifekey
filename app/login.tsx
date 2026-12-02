@@ -3,6 +3,7 @@ import { Text, View, Pressable } from 'react-native';
 import { router } from 'expo-router';
 import { Screen, Button, Field, Banner, Chips } from '../src/components/ui';
 import { KeyLogo } from '../src/components/KeyLogo';
+import { BrandLine } from '../src/components/BrandLine';
 import { useI18n } from '../src/i18n';
 import { friendlyError } from '../src/lib/errors';
 import { useStore, cloudEnabled } from '../src/store';
@@ -76,6 +77,7 @@ export default function Login() {
         <KeyLogo size={64} />
         <Text style={[type.hero, { marginTop: 14 }]}>{t('auth.welcome')}</Text>
         <Text style={[type.small, { marginTop: 4, textAlign: 'center' }]}>{t('brand.slogan')}</Text>
+        <BrandLine style={{ marginTop: 6 }} />
       </View>
 
       {tabs.length > 1 && tab !== 'forgot' && (

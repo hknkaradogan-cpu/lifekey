@@ -10,9 +10,20 @@ import { StoreProvider, useStore } from '../src/store';
 import { I18nProvider, Lang, DICTIONARIES } from '../src/i18n';
 import { colors } from '../src/theme';
 import { initAds } from '../src/lib/ads';
+import { checkForAppUpdate } from '../src/lib/appUpdate';
+import { useI18n } from '../src/i18n';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 SystemUI.setBackgroundColorAsync(colors.midnight).catch(() => {});
+
+function UpdateCheck() {
+  const { t } = useI18n();
+  useEffect(() => {
+    checkForAppUpdate(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return null;
+}
 
 function Gate() {
   const { ready, prefs, setPrefs } = useStore();
@@ -26,6 +37,7 @@ function Gate() {
   const initial = (prefs.language in DICTIONARIES ? prefs.language : 'en') as Lang;
   return (
     <I18nProvider initial={initial} onChange={(l) => setPrefs({ language: l })}>
+      <UpdateCheck />
       <Stack
         screenOptions={{
           headerShown: false,

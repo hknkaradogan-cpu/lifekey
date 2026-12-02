@@ -86,7 +86,7 @@ export default function Profile() {
         <Row key={m.href} icon={m.icon} title={m.label} right={chev} onPress={() => router.push(m.href as any)} />
       ))}
 
-      <AdSlot placement="x" />
+      <AdSlot placement="profile" />
       <Button
         variant="secondary"
         icon="log-out-outline"
